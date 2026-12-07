@@ -845,17 +845,17 @@ async function sendCloudEnvelope(rid,varName,payloadObj){
     c.ws.send(JSON.stringify({method:"set",user:WSU,project_id:rid,name:varName,value:digits}));
     return true;
   }
-  const chunkLimit=28000,total=Math.ceil(digits.length/chunkLimit);
-  if(total>40)return false;
+  const chunkLimit=31000,total=Math.ceil(digits.length/chunkLimit);
+  if(total>45)return false;
   for(let idx=0;idx<total;idx++){
     if(!c.ws||c.ws.readyState!==1)return false;
     const pct=Math.round(((idx+1)/total)*100);
     if(activeRoom===rid)st(`TRANSMITTING CHUNK ${idx+1}/${total} (${pct}%)...`,"var(--wrn)");
     const part=digits.slice(idx*chunkLimit,(idx+1)*chunkLimit);
     const chunkWrap=strToDigits(JSON.stringify({_chunk:1,cid:msgId,idx,tot:total,data:part}));
-    if(chunkWrap.length>98000)return false;
+    if(chunkWrap.length>99500)return false;
     c.ws.send(JSON.stringify({method:"set",user:WSU,project_id:rid,name:varName,value:chunkWrap}));
-    if(total>1&&idx<total-1)await new Promise(r=>setTimeout(r,85));
+    if(total>1&&idx<total-1)await new Promise(r=>setTimeout(r,145));
   }
   return true;
 }
@@ -863,10 +863,13 @@ async function sendCloudEnvelope(rid,varName,payloadObj){
 function reassembleCloudDigits(rawDigits){
   const obj=JSON.parse(digitsToStr(rawDigits));
   if(!obj._chunk)return obj;
+  const now=Date.now();
+  for(const[k,v]of pendingChunks)if(now-v.ts>15000)pendingChunks.delete(k);
   const key=obj.cid;
-  if(!pendingChunks.has(key))pendingChunks.set(key,{tot:obj.tot,parts:new Map(),ts:Date.now()});
+  if(!pendingChunks.has(key))pendingChunks.set(key,{tot:obj.tot,parts:new Map(),ts:now});
   const entry=pendingChunks.get(key);
   entry.parts.set(obj.idx,obj.data);
+  entry.ts=now;
   const pct=Math.round((entry.parts.size/entry.tot)*100);
   if(entry.parts.size<entry.tot){
     st(`RECEIVING PAYLOAD ${entry.parts.size}/${entry.tot} (${pct}%)...`,"var(--acc)");
@@ -1152,6 +1155,15 @@ function cancelReply(){
   $("replyBar").classList.remove("on");
 }
 
+function scrubDeletedReply(r,mid){
+  if(!Array.isArray(r.msgs))return;
+  for(const m of r.msgs){
+    if(m.reply&&m.reply.mid===mid){
+      m.reply={s:m.reply.s,t:"[MESSAGE UNSENT]",mid};
+    }
+  }
+}
+
 async function unsendMsg(rid,mid){
   const r=roomsData[rid];
   if(!r||!mid)return;
@@ -1159,6 +1171,7 @@ async function unsendMsg(rid,mid){
   if(!r.deletedMids.includes(mid))r.deletedMids.push(mid);
   if(r.deletedMids.length>50)r.deletedMids=r.deletedMids.slice(-50);
   if(Array.isArray(r.msgs))r.msgs=r.msgs.filter(m=>m.mid!==mid);
+  scrubDeletedReply(r,mid);
   await saveRoomsState();
   if(activeRoom===rid)renderRoomLog(rid);
   renderHome();
@@ -1172,10 +1185,10 @@ async function applyRemoteUnsend(rid,mid){
   if(!r.deletedMids)r.deletedMids=[];
   if(!r.deletedMids.includes(mid))r.deletedMids.push(mid);
   if(r.deletedMids.length>50)r.deletedMids=r.deletedMids.slice(-50);
-  const before=Array.isArray(r.msgs)?r.msgs.length:0;
   if(Array.isArray(r.msgs))r.msgs=r.msgs.filter(m=>m.mid!==mid);
+  scrubDeletedReply(r,mid);
   await saveRoomsState();
-  if(activeRoom===rid&&r.msgs.length!==before)renderRoomLog(rid);
+  if(activeRoom===rid)renderRoomLog(rid);
   renderHome();
 }
 
@@ -1340,8 +1353,8 @@ function compressImageFile(file){
     const img=new Image(),url=URL.createObjectURL(file);
     img.onload=()=>{
       URL.revokeObjectURL(url);
-      let maxDim=640,qual=0.72,out="";
-      for(let attempt=0;attempt<6;attempt++){
+      let maxDim=560,qual=0.68,out="";
+      for(let attempt=0;attempt<7;attempt++){
         let w=img.width,h=img.height;
         if(w>maxDim||h>maxDim){
           if(w>h){h=Math.round(h*maxDim/w);w=maxDim}
@@ -1350,9 +1363,9 @@ function compressImageFile(file){
         const cv=document.createElement("canvas");cv.width=w;cv.height=h;
         cv.getContext("2d").drawImage(img,0,0,w,h);
         out=cv.toDataURL("image/jpeg",qual);
-        if(out.length<=95000)break;
-        maxDim=Math.round(maxDim*0.75);
-        qual=Math.max(0.4,qual-0.12);
+        if(out.length<=55000)break;
+        maxDim=Math.round(maxDim*0.78);
+        qual=Math.max(0.38,qual-0.1);
       }
       res(out);
     };
