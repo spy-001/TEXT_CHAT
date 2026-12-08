@@ -1226,6 +1226,8 @@ function appendDomMsg(s,t,ts,self,fileObj=null,replyObj=null,mid=null,whisperTo=
     qb.append(qs,qt);bd.append(qb);
   }
   if(fileObj&&fileObj.data){
+  const safeMime=!/(html|xml|svg|javascript)/i.test(fileObj.mime||"")&&!/\.(html?|xhtml|svg|xml|js|mjs|bat|cmd|exe|sh)$/i.test(fileObj.name||"");
+  if(!safeMime){bd.textContent="[BLOCKED UNSAFE FILE PAYLOAD]";it.append(mt,bd);$("log").appendChild(it);return;}
     const info=document.createElement("div");
     info.style.cssText="font-size:11px;color:var(--acc);margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;gap:8px";
     const lbl=document.createElement("span");lbl.textContent=`[FILE] ${fileObj.name} (${fileObj.size})`;
@@ -1576,6 +1578,9 @@ async function tx(){
   if(!raw.trim())return;
   const txt=raw.replace(/\s+$/,"");
   const rep=replyState?{...replyState}:null;
+  if(rep&&rep.mid&&Array.isArray(roomsData[rid].deletedMids)&&roomsData[rid].deletedMids.includes(rep.mid)){
+  rep.t="[MESSAGE UNSENT]";
+}
   const nowTs=Date.now();
   const mid=SID+"_"+nowTs+"_"+Math.random().toString(36).slice(2,7);
   cancelReply();
@@ -1614,7 +1619,11 @@ $("txIn").oninput=()=>{
 
 function handleUrlParams(){
   const q=new URLSearchParams(location.search),qr=q.get("room");
-  if(qr&&isValidRoomId(qr)){openJoinModal(qr);history.replaceState(null,"",location.origin+location.pathname)}
+  if(qr&&isValidRoomId(qr)){
+    history.replaceState(null,"",location.origin+location.pathname);
+    if(roomsData[qr])openRoom(qr);
+    else openJoinModal(qr);
+  }
 }
 
 (async()=>{
