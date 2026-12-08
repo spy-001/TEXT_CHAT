@@ -49,8 +49,6 @@
   --sc:rgba(0,100,50,.025);
 }
 
-/* GLOBAL */
-
 *{
   box-sizing:border-box;
   min-width:0;
@@ -117,8 +115,6 @@ html.theme-transitioning *::after{
   transition-timing-function:cubic-bezier(.22,1,.36,1) !important;
 }
 
-/* ANIMATIONS */
-
 @keyframes blink{
   0%,100%{opacity:1}
   50%{opacity:0}
@@ -128,8 +124,6 @@ html.theme-transitioning *::after{
   0%{opacity:0;transform:translateY(10px) scale(.97)}
   100%{opacity:1;transform:translateY(0) scale(1)}
 }
-
-/* MAIN APP */
 
 .app-shell{
   position:relative;
@@ -192,8 +186,6 @@ html.theme-transitioning *::after{
   opacity:1;
   pointer-events:auto;
 }
-
-/* HEADER */
 
 .top{
   display:flex;
@@ -258,8 +250,6 @@ h2{
   letter-spacing:1px;
 }
 
-/* SWITCHES */
-
 .sw{
   display:flex;
   background:var(--in);
@@ -291,8 +281,6 @@ h2{
   color:#00170b;
   box-shadow:0 0 14px var(--glow);
 }
-
-/* HOME TOOLBAR */
 
 .home-toolbar{
   display:flex;
@@ -336,8 +324,6 @@ h2{
   font-size:12px;
   font-weight:700;
 }
-
-/* BUTTONS */
 
 .btn{
   padding:8px 13px;
@@ -412,8 +398,6 @@ textarea:disabled{
 
 .btn-join-center:hover{filter:brightness(1.1)}
 .btn-join-center:active{transform:scale(.95)}
-
-/* ROOM LIST */
 
 .room-list-wrap{
   flex:1;
@@ -610,8 +594,6 @@ textarea:disabled{
   box-shadow:0 0 10px var(--glow);
 }
 
-/* CHAT HEADER */
-
 .chat-hdr{
   display:flex;
   align-items:center;
@@ -686,8 +668,6 @@ textarea:disabled{
   width:100%;
   margin-top:4px;
 }
-
-/* CHAT TERMINAL */
 
 .term{
   flex:1;
@@ -783,8 +763,6 @@ textarea:disabled{
 
 .hint b{color:var(--pri)}
 
-/* MESSAGE BUBBLES */
-
 .msg{
   display:flex;
   flex-direction:column;
@@ -861,8 +839,6 @@ textarea:disabled{
 
 .cp:hover{color:var(--pri)}
 
-/* MESSAGE COMPOSER */
-
 .comp{
   display:flex;
   gap:7px;
@@ -896,8 +872,6 @@ textarea:disabled{
   box-shadow:0 0 14px var(--glow);
 }
 
-/* FOOTER */
-
 .ft{
   font-size:10px;
   padding-top:8px;
@@ -912,8 +886,6 @@ textarea:disabled{
 }
 
 .ft span{font-weight:700}
-
-/* MODALS */
 
 .mod{
   position:fixed;
@@ -1026,8 +998,6 @@ textarea:disabled{
 }
 
 .dlg-actions.col{flex-direction:column}
-
-/* BOTTOM SHEET */
 
 .sheet-ov{
   position:fixed;
@@ -1154,8 +1124,6 @@ textarea:disabled{
   background:rgba(255,42,85,.1);
 }
 
-/* TOAST NOTIFICATION */
-
 .toast-banner{
   position:fixed;
   top:14px;
@@ -1214,8 +1182,6 @@ textarea:disabled{
   flex-shrink:0;
 }
 
-/* SESSION GUARD */
-
 .tab-guard{
   position:fixed;
   inset:0;
@@ -1267,8 +1233,6 @@ textarea:disabled{
   font-size:12px;
   line-height:1.6;
 }
-
-/* IMAGE LIGHTBOX */
 
 .lb-ov{
   position:fixed;
@@ -1326,8 +1290,6 @@ textarea:disabled{
   text-overflow:ellipsis;
 }
 
-/* REPLY SYSTEM */
-
 .reply-bar{
   display:none;
   align-items:center;
@@ -1380,8 +1342,6 @@ textarea:disabled{
   text-overflow:ellipsis;
 }
 
-/* VOICE & WHISPER */
-
 .b-mic.rec{
   background:var(--err);
   color:#fff;
@@ -1416,8 +1376,6 @@ audio.e2ee-aud{
 }
 
 [data-theme="light"] audio.e2ee-aud{filter:none}
-
-/* ATTACHMENT MENU */
 
 .plus-menu{
   position:absolute;
@@ -1464,8 +1422,6 @@ audio.e2ee-aud{
   background:var(--m-s);
 }
 
-/* RESPONSIVE */
-
 @media(max-width:480px){
   .app-shell{
     border-radius:0;
@@ -1497,6 +1453,10 @@ audio.e2ee-aud{
     scroll-behavior:auto !important;
   }
 }
+.msg-st{font-size:9px;font-weight:700;padding:1px 4px;border-radius:3px;letter-spacing:.4px}
+.msg-st.q{color:var(--wrn);border:1px solid var(--wrn)}
+.msg-st.s{color:var(--mut)}
+.msg-st.r{color:var(--pri)}
 </style>
 </head>
 <body>
@@ -1987,11 +1947,65 @@ function setTheme(t){
   applyTheme(t);
 }
 sysDark.addEventListener("change",()=>{if(theme==="system")applyTheme("system")});
+const outboxQueue=new Map();
+
+function enqueueOutbox(rid,item){
+  if(!outboxQueue.has(rid))outboxQueue.set(rid,[]);
+  outboxQueue.get(rid).push(item);
+}
+
+async function flushOutbox(rid){
+  const q=outboxQueue.get(rid);
+  const c=conns.get(rid);
+  if(!q||q.length===0||!c||!c.ws||c.ws.readyState!==1||!c.currentEpochId)return;
+  while(q.length>0){
+    if(!c.ws||c.ws.readyState!==1||!c.currentEpochId)break;
+    const item=q[0];
+    let ok=false;
+    if(item.isWhisper){
+      ok=await sendWhisperChat(rid,item.targetName,item.text,item.mid,item.reply);
+    }else{
+      ok=await sendEncryptedChat(rid,{type:"chat",text:item.text,reply:item.reply,mid:item.mid});
+    }
+    if(ok){
+      q.shift();
+      await updateMsgStatus(rid,item.mid,"sent");
+      st(`FLUSHED QUEUED MSG [#${rid}]`,"var(--pri)");
+    }else{
+      break;
+    }
+    await new Promise(r=>setTimeout(r,150));
+  }
+}
+
+async function updateMsgStatus(rid,mid,status){
+  const r=roomsData[rid];
+  if(!r||!Array.isArray(r.msgs))return;
+  const m=r.msgs.find(x=>x.mid===mid);
+  if(m&&m.status!=="read"){
+    m.status=status;
+    await saveRoomsState();
+    if(activeRoom===rid)renderRoomLog(rid);
+  }
+}
+
+async function sendReadReceipts(rid){
+  const r=roomsData[rid],c=conns.get(rid);
+  if(!r||!c||!c.ws||c.ws.readyState!==1||!c.currentEpochId||!Array.isArray(r.msgs))return;
+  const unreadIncoming=r.msgs.filter(m=>!m.self&&m.mid&&!m.ackSent&&!m.legacy);
+  if(unreadIncoming.length===0)return;
+  const mids=unreadIncoming.map(m=>m.mid);
+  unreadIncoming.forEach(m=>m.ackSent=true);
+  await saveRoomsState();
+  await sendEncryptedChat(rid,{type:"read_ack",mids});
+}
+
 function syncConnBtns(){
   const c=activeRoom?conns.get(activeRoom):null;
   const online=!!(c&&c.ws&&c.ws.readyState===1&&c.currentEpochId);
-  $("txIn").disabled=!online;
-  $("txBtn").disabled=!online;
+  const hasRoom=!!(activeRoom&&roomsData[activeRoom]);
+  $("txIn").disabled=!hasRoom;
+  $("txBtn").disabled=!hasRoom;
   if($("plusBtn"))$("plusBtn").disabled=!online;
 }
 
@@ -2095,6 +2109,12 @@ async function syncHistoryToPeer(rid,targetSid,targetAlias){
   st(`HISTORY SYNCED TO [${targetAlias}]`,"var(--pri)");
 }
 
+function quickWhisper(alias){
+  $("fpMod").classList.remove("on");
+  $("txIn").value=`/w ${alias} `;
+  $("txIn").focus();
+}
+
 function openFingerprintModal(){
   if(!activeRoom||!deviceIdentity)return;
   const r=roomsData[activeRoom];
@@ -2110,7 +2130,7 @@ function openFingerprintModal(){
       if(changed){
         line+=`<br><span style="color:var(--err);font-size:10px;">[!] KEY CHANGED (WAS: ${escapeHtml(savedFp.slice(0,8))})</span><div style="display:flex;gap:6px;margin-top:5px;flex-wrap:wrap"><button class="m-btn" onclick="trustNewFingerprint('${activeRoom}','${escapeHtml(p.alias)}','${escapeHtml(p.fp)}')">[ TRUST NEW KEY ]</button><button class="m-btn danger" onclick="reportImpostor('${activeRoom}','${escapeHtml(p.alias)}','${escapeHtml(p.fp)}')">[ REPORT ALERT ]</button></div>`;
       }else if(savedFp){
-        line+=` <span style="color:var(--pri);font-size:10px;">[VERIFIED]</span><div style="margin-top:5px"><button class="m-btn" onclick="syncHistoryToPeer('${activeRoom}','${sid}','${escapeHtml(p.alias)}')">[ SYNC HISTORY ]</button></div>`;
+        line+=` <span style="color:var(--pri);font-size:10px;">[VERIFIED]</span><div style="display:flex;gap:6px;margin-top:5px;flex-wrap:wrap"><button class="m-btn" onclick="syncHistoryToPeer('${activeRoom}','${sid}','${escapeHtml(p.alias)}')">[ SYNC HISTORY ]</button><button class="m-btn" style="color:var(--wrn);border-color:var(--wrn)" onclick="quickWhisper('${escapeHtml(p.alias)}')">[ WHISPER ]</button></div>`;
       }
       lines.push(line);
     }
@@ -2241,10 +2261,46 @@ function disconnectAllConns(){
 function connectRoom(rid,auto=false){
   if(tabState!=="ACTIVE"||!roomsData[rid]||!deviceIdentity)return;
   disconnectRoomConn(rid,false);
-  const c={ws:null,peers:new Map(),epochs:new Map(),currentEpochId:null,txSeq:0,rxSeqByPeer:new Map(),hb:null,reconn:null};
+  const c={ws:null,peers:new Map(),epochs:new Map(),currentEpochId:null,txSeq:0,rxSeqByPeer:new Map(),pendingMsgs:new Map(),hb:null,reconn:null};
   conns.set(rid,c);
   const ws=new WebSocket("wss://clouddata.turbowarp.org");
   c.ws=ws;
+
+  async function processEncMsgPkt(pkt,epochKey){
+    const r=roomsData[rid];
+    if(!r)return;
+    const seqKey=`${pkt.sid}_${pkt.epochId}`;
+    const lastSeq=c.rxSeqByPeer.get(seqKey)||0;
+    if(typeof pkt.seq==="number"&&pkt.seq<=lastSeq)return;
+    const aad=`${rid}|${pkt.epochId}|${pkt.sid}|${pkt.seq}`;
+    const plainBytes=await aesGcmDecryptBytes(epochKey,digitsToBytes(pkt.ct),aad);
+    const inner=JSON.parse(TD.decode(plainBytes));
+    if(typeof pkt.seq==="number")c.rxSeqByPeer.set(seqKey,pkt.seq);
+    if(inner.type==="unsend"){
+      await applyRemoteUnsend(rid,inner.mid);
+      st(`MESSAGE UNSENT IN [#${rid}]`,"var(--wrn)");
+    }else if(inner.type==="typing"){
+      if(activeRoom===rid){
+        st(`[${inner.alias}] IS TYPING...`,"var(--acc)");
+        clearTimeout(typingTimers.get(rid));
+        typingTimers.set(rid,setTimeout(()=>{if(activeRoom===rid)st(`E2EE LINKED [NODE:${rid}]`,"var(--pri)")},3000));
+      }
+    }else if(inner.type==="alert"){
+      sysMsg(rid,inner.text,"e");
+      st(`SECURITY ALERT IN [#${rid}]`,"var(--err)");
+      beep("err");notifyBg(rid);
+    }else if(inner.type==="sync_msg"){
+      if(inner.targetSid&&inner.targetSid!==SID)return;
+      const isSelfOrig=inner.origAlias&&inner.origAlias.toLowerCase()===r.alias.toLowerCase();
+      await recordChatMsg(rid,inner.origAlias,inner.text,inner.origTs,isSelfOrig,inner.file||null,inner.mid,inner.reply||null);
+      st(`SYNCED HISTORY [#${rid}]`,"var(--acc)");
+    }else if(inner.type==="chat"||inner.type==="file"){
+      const mid=inner.mid||(inner.alias+"_"+inner.ts+"_"+inner.text.slice(0,12));
+      await recordChatMsg(rid,inner.alias,inner.text,inner.ts,false,inner.file||null,mid,inner.reply||null);
+      st(`DECRYPTED [#${rid}] FROM [${inner.alias}]`,"var(--acc)");
+      beep("msg");notifyBg(rid);
+    }
+  }
 
   ws.onopen=async()=>{
     if(conns.get(rid)!==c)return;
@@ -2314,7 +2370,10 @@ function connectRoom(rid,auto=false){
           if(pkt.t==="join"){
             if(!dup){sysMsg(rid,`NODE [${pkt.alias}] JOINED // ISSUING NEW EPOCH KEY`);if(activeRoom===rid)beep("sys")}
             await sendCloudEnvelope(rid,VAR_MEM,{t:"ack",sid:SID,alias:r.alias,fp:deviceIdentity.fp,pubJwk:deviceIdentity.pubJwk});
-            await rotateRoomEpoch(rid,"MEMBER_JOINED");
+            if(SID>pkt.sid||c.peers.size===1){
+              await new Promise(res=>setTimeout(res,80+Math.floor(Math.random()*180)));
+              await rotateRoomEpoch(rid,"MEMBER_JOINED");
+            }
             if(r.reportedFps){
               for(const rep of Object.values(r.reportedFps)){
                 if(Date.now()-rep.ts<86400000)await sendEncryptedChat(rid,{type:"alert",text:rep.msg});
@@ -2327,6 +2386,22 @@ function connectRoom(rid,auto=false){
           }
           continue;
         }
+        if(d.name===VAR_KEY&&pkt.t==="req_key"){
+          if(pkt.to!==SID||pkt.from===SID)continue;
+          const reqPeer=c.peers.get(pkt.from);
+          const targetKey=c.epochs.get(pkt.epochId);
+          const savedFp=r.knownFps?r.knownFps[(reqPeer?.alias||"").toLowerCase()]:null;
+          if(reqPeer&&reqPeer.pubJwk&&targetKey&&!(savedFp&&reqPeer.fp&&savedFp!==reqPeer.fp)){
+            const rawBytes=await exportAesRaw(targetKey);
+            const wrapKey=await derivePairwiseWrapKey(reqPeer.pubJwk,rid,pkt.epochId);
+            const wrappedBytes=await aesGcmEncryptBytes(wrapKey,rawBytes,`${rid}|${pkt.epochId}|${SID}|${pkt.from}`);
+            await sendCloudEnvelope(rid,VAR_KEY,{
+              t:"epoch_key",from:SID,fromAlias:r.alias,to:pkt.from,
+              epochId:pkt.epochId,reason:"SYNC_RETRY",wk:bytesToDigits(wrappedBytes)
+            });
+          }
+          continue;
+        }
 
         if(d.name===VAR_KEY&&pkt.t==="epoch_key"){
           if(pkt.to!==SID||pkt.from===SID)continue;
@@ -2334,12 +2409,21 @@ function connectRoom(rid,auto=false){
           if(!senderPeer||!senderPeer.pubJwk)continue;
           const wrapKey=await derivePairwiseWrapKey(senderPeer.pubJwk,rid,pkt.epochId);
           const rawRoomKey=await aesGcmDecryptBytes(wrapKey,digitsToBytes(pkt.wk),`${rid}|${pkt.epochId}|${pkt.from}|${SID}`);
-          c.epochs.set(pkt.epochId,await importAesRaw(rawRoomKey));
+          const importedKey=await importAesRaw(rawRoomKey);
+          c.epochs.set(pkt.epochId,importedKey);
           c.currentEpochId=pkt.epochId;
           syncConnBtns();updHdr();
           sysMsg(rid,`SYNCED E2EE EPOCH [${pkt.epochId.slice(0,6)}] FROM [${pkt.fromAlias}]`);
+          if(c.pendingMsgs.has(pkt.epochId)){
+            const queued=c.pendingMsgs.get(pkt.epochId);
+            c.pendingMsgs.delete(pkt.epochId);
+            for(const qItem of queued){
+              if(Date.now()-qItem.ts<15000)await processEncMsgPkt(qItem.pkt,importedKey);
+            }
+          }
           continue;
         }
+
         if(d.name===VAR_MSG&&pkt.t==="enc_whisper"){
           if(pkt.toSid!==SID||pkt.fromSid===SID)continue;
           const senderPeer=c.peers.get(pkt.fromSid);
@@ -2355,42 +2439,19 @@ function connectRoom(rid,auto=false){
           }
           continue;
         }
+
         if(d.name===VAR_MSG&&pkt.t==="enc_msg"){
           if(pkt.sid===SID)continue;
           const epochKey=c.epochs.get(pkt.epochId);
-          if(!epochKey){if(activeRoom===rid)sysMsg(rid,`SKIPPED MESSAGE FROM PRIOR/UNKNOWN EPOCH`,"w");continue}
-          const seqKey=`${pkt.sid}_${pkt.epochId}`;
-          const lastSeq=c.rxSeqByPeer.get(seqKey)||0;
-          if(typeof pkt.seq==="number"&&pkt.seq<=lastSeq)continue;
-          const aad=`${rid}|${pkt.epochId}|${pkt.sid}|${pkt.seq}`;
-          const plainBytes=await aesGcmDecryptBytes(epochKey,digitsToBytes(pkt.ct),aad);
-          const inner=JSON.parse(TD.decode(plainBytes));
-          if(typeof pkt.seq==="number")c.rxSeqByPeer.set(seqKey,pkt.seq);
-          if(inner.type==="unsend"){
-         await applyRemoteUnsend(rid,inner.mid);
-         st(`MESSAGE UNSENT IN [#${rid}]`,"var(--wrn)");
-       }else
-          if(inner.type==="typing"){
-            if(activeRoom===rid){
-              st(`[${inner.alias}] IS TYPING...`,"var(--acc)");
-              clearTimeout(typingTimers.get(rid));
-              typingTimers.set(rid,setTimeout(()=>{if(activeRoom===rid)st(`E2EE LINKED [NODE:${rid}]`,"var(--pri)")},3000));
-            }
-          }else if(inner.type==="alert"){
-            sysMsg(rid,inner.text,"e");
-            st(`SECURITY ALERT IN [#${rid}]`,"var(--err)");
-            beep("err");notifyBg(rid);
-          }else if(inner.type==="sync_msg"){
-            if(inner.targetSid&&inner.targetSid!==SID)continue;
-            const isSelfOrig=inner.origAlias&&inner.origAlias.toLowerCase()===r.alias.toLowerCase();
-            await recordChatMsg(rid,inner.origAlias,inner.text,inner.origTs,isSelfOrig,inner.file||null,inner.mid,inner.reply||null);
-            st(`SYNCED HISTORY [#${rid}]`,"var(--acc)");
-          }else if(inner.type==="chat"||inner.type==="file"){
-            const mid=inner.mid||(inner.alias+"_"+inner.ts+"_"+inner.text.slice(0,12));
-            await recordChatMsg(rid,inner.alias,inner.text,inner.ts,false,inner.file||null,mid,inner.reply||null);
-            st(`DECRYPTED [#${rid}] FROM [${inner.alias}]`,"var(--acc)");
-            beep("msg");notifyBg(rid);
+          if(!epochKey){
+            if(!c.pendingMsgs.has(pkt.epochId))c.pendingMsgs.set(pkt.epochId,[]);
+            const qList=c.pendingMsgs.get(pkt.epochId);
+            if(qList.length<10)qList.push({pkt,ts:Date.now()});
+            await sendCloudEnvelope(rid,VAR_KEY,{t:"req_key",from:SID,to:pkt.sid,epochId:pkt.epochId});
+            if(activeRoom===rid)sysMsg(rid,`BUFFERED & REQUESTING KEY [${pkt.epochId.slice(0,6)}]...`,"w");
+            continue;
           }
+          await processEncMsgPkt(pkt,epochKey);
         }
       }catch(_){
         if(activeRoom===rid){
@@ -2410,6 +2471,7 @@ function connectRoom(rid,auto=false){
   };
   ws.onerror=()=>{if(activeRoom===rid)st("ERR // SOCKET_FAILURE","var(--err)")};
 }
+
 const cleanAl=r=>r.trim().replace(/[^a-zA-Z0-9ก-๙_\-\.]/g,"").slice(0,20);
 function isTakenInRoom(rid,cand){
   const lc=cand.toLowerCase(),now=Date.now(),c=conns.get(rid);
@@ -2496,7 +2558,7 @@ function appendDomMsg(s,t,ts,self,fileObj=null,replyObj=null,mid=null,whisperTo=
   const rt=document.createElement("div");rt.style.cssText="display:flex;align-items:center;gap:8px";
   const tm=document.createElement("span");tm.className="tm";tm.textContent=fmtDateTime(ts);
   const rp=document.createElement("button");rp.className="cp";rp.textContent="[RPL]";
-  rp.onclick=()=>setReply(s,t,mid,!!whisperTo);
+  rp.onclick=()=>setReply((self&&whisperTo)?whisperTo:s,t,mid,!!whisperTo);
   rt.append(tm,rp);
   if(!fileObj){
     const cp=document.createElement("button");cp.className="cp";cp.textContent="[CPY]";
@@ -2890,7 +2952,6 @@ async function tx(){
     }
     return;
   }
-  if(rep&&rep.isWhisper)rep.t="[PRIVATE WHISPER]";
 
   if(await sendEncryptedChat(rid,{type:"chat",text:txt,reply:rep,mid})){
     await recordChatMsg(rid,roomsData[rid].alias,txt,nowTs,true,null,mid,rep);
@@ -2925,6 +2986,133 @@ function handleUrlParams(){
   await initCryptoIdentity();
   initSingleTabGuard();
 })();
+syncConnBtns=function(){
+  const c=activeRoom?conns.get(activeRoom):null;
+  const online=!!(c&&c.ws&&c.ws.readyState===1&&c.currentEpochId);
+  const hasRoom=!!(activeRoom&&roomsData[activeRoom]);
+  $("txIn").disabled=!hasRoom;
+  $("txBtn").disabled=!hasRoom;
+  if($("plusBtn"))$("plusBtn").disabled=!online;
+};
+const _origRotate=rotateRoomEpoch;
+rotateRoomEpoch=async function(rid,reason="REKEY"){
+  const c=conns.get(rid);
+  if(c&&c.currentEpochId&&c.epochs.has(c.currentEpochId)){
+    c.prevEpoch={id:c.currentEpochId,key:c.epochs.get(c.currentEpochId),exp:Date.now()+12000};
+  }
+  await _origRotate(rid,reason);
+  flushOutbox(rid);
+};
+const _origDecrypt=aesGcmDecryptBytes;
+aesGcmDecryptBytes=async function(key,combined,aadStr=""){
+  try{
+    return await _origDecrypt(key,combined,aadStr);
+  }catch(e){
+    const parts=aadStr.split("|");
+    const c=conns.get(parts[0]);
+    if(c&&c.prevEpoch&&Date.now()<c.prevEpoch.exp&&c.prevEpoch.key!==key){
+      return await _origDecrypt(c.prevEpoch.key,combined,aadStr);
+    }
+    throw e;
+  }
+};
+const _origAppendMsg=appendDomMsg;
+appendDomMsg=function(s,t,ts,self,fileObj=null,replyObj=null,mid=null,whisperTo=null,status="sent"){
+  _origAppendMsg(s,t,ts,self,fileObj,replyObj,mid,whisperTo);
+  if(self){
+    const lastMsg=$("log").lastElementChild;
+    const rt=lastMsg&&lastMsg.querySelector(".meta div");
+    if(rt){
+      const b=document.createElement("span");
+      b.className="msg-st "+(status==="queued"?"q":status==="read"?"r":"s");
+      b.textContent=status==="queued"?"[QUEUED]":status==="read"?"[READ]":"[SENT]";
+      rt.insertBefore(b,rt.children[1]||null);
+    }
+  }
+};
+
+const _origRecordMsg=recordChatMsg;
+recordChatMsg=async function(rid,sender,text,ts,self,fileObj=null,mid=null,replyObj=null,whisperTo=null,status="sent"){
+  await _origRecordMsg(rid,sender,text,ts,self,fileObj,mid,replyObj,whisperTo);
+  const r=roomsData[rid];
+  const m=r&&r.msgs&&r.msgs.find(x=>x.mid===mid);
+  if(m){m.status=status;await saveRoomsState()}
+  if(activeRoom===rid){
+    renderRoomLog(rid);
+    if(!self&&!document.hidden)sendReadReceipts(rid);
+  }
+};
+
+renderRoomLog=function(rid){
+  const logEl=$("log");logEl.innerHTML="";const r=roomsData[rid];
+  if(!r||!r.msgs||r.msgs.length===0){
+    const hint=document.createElement("div");hint.className="hint";hint.id="hint";
+    hint.innerHTML=`<b>// E2EE CHANNEL #${rid} READY</b><br>CALLSIGN: <b>${r.alias}</b><br>AES-256-GCM + ECDH P-256 ACTIVE. LOCAL HISTORY IS ENCRYPTED.`;
+    logEl.appendChild(hint);return;
+  }
+  for(const m of r.msgs)appendDomMsg(m.s,m.t,m.ts,m.self,m.file||null,m.reply||null,m.mid||null,m.whisperTo||null,m.status||"sent");
+};
+tx=async function(){
+  if(!activeRoom||!roomsData[activeRoom])return;
+  const rid=activeRoom,c=conns.get(rid);
+  const online=!!(c&&c.ws&&c.ws.readyState===1&&c.currentEpochId);
+  const raw=$("txIn").value;
+  if(!raw.trim())return;
+  const txt=raw.replace(/\s+$/,"");
+  const rep=replyState?{...replyState}:null;
+  if(rep&&rep.mid&&Array.isArray(roomsData[rid].deletedMids)&&roomsData[rid].deletedMids.includes(rep.mid))rep.t="[MESSAGE UNSENT]";
+  const nowTs=Date.now(),mid=SID+"_"+nowTs+"_"+Math.random().toString(36).slice(2,7);
+  cancelReply();$("txIn").value="";$("txIn").style.height="42px";
+
+  const wMatch=txt.match(/^\/w\s+(\S+)\s+([\s\S]+)$/i);
+  if(wMatch||(rep&&rep.isWhisper)){
+    const targetName=wMatch?wMatch[1]:rep.s,wText=wMatch?wMatch[2]:txt;
+    if(!online){
+      enqueueOutbox(rid,{isWhisper:true,targetName,text:wText,mid,reply:rep});
+      await recordChatMsg(rid,roomsData[rid].alias,wText,nowTs,true,null,mid,rep,targetName,"queued");
+      st(`OFFLINE // WHISPER QUEUED [#${rid}]`,"var(--wrn)");return;
+    }
+    if(await sendWhisperChat(rid,targetName,wText,mid,rep)){
+      await recordChatMsg(rid,roomsData[rid].alias,wText,nowTs,true,null,mid,rep,targetName,"sent");
+      st(`WHISPER SENT TO [${targetName}]`,"var(--wrn)");
+    }else showMod("WHISPER FAILED",`PEER "${targetName}" NOT FOUND OR OFFLINE.`);
+    return;
+  }
+  if(rep&&rep.isWhisper)rep.t="[PRIVATE WHISPER]";
+
+  if(!online){
+    enqueueOutbox(rid,{isWhisper:false,text:txt,mid,reply:rep});
+    await recordChatMsg(rid,roomsData[rid].alias,txt,nowTs,true,null,mid,rep,null,"queued");
+    st(`OFFLINE // PAYLOAD QUEUED [#${rid}]`,"var(--wrn)");return;
+  }
+  if(await sendEncryptedChat(rid,{type:"chat",text:txt,reply:rep,mid})){
+    await recordChatMsg(rid,roomsData[rid].alias,txt,nowTs,true,null,mid,rep,null,"sent");
+    st(`E2EE TRANSMITTED [#${rid}]`,"var(--pri)");
+  }else{
+    enqueueOutbox(rid,{isWhisper:false,text:txt,mid,reply:rep});
+    await recordChatMsg(rid,roomsData[rid].alias,txt,nowTs,true,null,mid,rep,null,"queued");
+    st("QUEUED // RETRYING ON RECONNECT","var(--wrn)");
+  }
+};
+const _origConnect=connectRoom;
+connectRoom=function(rid,auto=false){
+  _origConnect(rid,auto);
+  const c=conns.get(rid);
+  if(!c||!c.ws)return;
+  const _origMsg=c.ws.onmessage;
+  c.ws.onmessage=async ev=>{
+    await _origMsg(ev);
+    flushOutbox(rid);
+    if(activeRoom===rid&&!document.hidden)sendReadReceipts(rid);
+  };
+};
+
+const _origOpenRoom=openRoom;
+openRoom=async function(rid){
+  await _origOpenRoom(rid);
+  sendReadReceipts(rid);
+};
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&activeRoom)sendReadReceipts(activeRoom)});
 </script>
 </body>
 </html>
