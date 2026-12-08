@@ -1142,9 +1142,9 @@ function appendDomSys(t,lv=""){
 }
 let replyState=null,typingTimers=new Map(),lastTypingSent=0;
 
-function setReply(sender,text,mid){
-  replyState={s:sender,t:text,mid:mid||""};
-  $("replyBarTxt").textContent=`REPLY TO [${sender}]: ${text}`;
+function setReply(sender,text,mid,isWhisper=false){
+  replyState={s:sender,t:text,mid:mid||"",isWhisper:!!isWhisper};
+  $("replyBarTxt").textContent=(isWhisper?`WHISPER REPLY TO [${sender}]: `:`REPLY TO [${sender}]: `)+text;
   $("replyBar").classList.add("on");
   $("txIn").focus();
 }
@@ -1205,7 +1205,7 @@ function appendDomMsg(s,t,ts,self,fileObj=null,replyObj=null,mid=null,whisperTo=
   const rt=document.createElement("div");rt.style.cssText="display:flex;align-items:center;gap:8px";
   const tm=document.createElement("span");tm.className="tm";tm.textContent=fmtDateTime(ts);
   const rp=document.createElement("button");rp.className="cp";rp.textContent="[RPL]";
-  rp.onclick=()=>setReply(s,t,mid);
+  rp.onclick=()=>setReply(s,t,mid,!!whisperTo);
   rt.append(tm,rp);
   if(!fileObj){
     const cp=document.createElement("button");cp.className="cp";cp.textContent="[CPY]";
@@ -1588,8 +1588,9 @@ async function tx(){
   $("txIn").style.height="42px";
 
   const wMatch=txt.match(/^\/w\s+(\S+)\s+([\s\S]+)$/i);
-  if(wMatch){
-    const targetName=wMatch[1],wText=wMatch[2];
+  if(wMatch||(rep&&rep.isWhisper)){
+    const targetName=wMatch?wMatch[1]:rep.s;
+    const wText=wMatch?wMatch[2]:txt;
     if(await sendWhisperChat(rid,targetName,wText,mid,rep)){
       await recordChatMsg(rid,roomsData[rid].alias,wText,nowTs,true,null,mid,rep,targetName);
       st(`WHISPER SENT TO [${targetName}]`,"var(--wrn)");
@@ -1598,6 +1599,7 @@ async function tx(){
     }
     return;
   }
+  if(rep&&rep.isWhisper)rep.t="[PRIVATE WHISPER]";
 
   if(await sendEncryptedChat(rid,{type:"chat",text:txt,reply:rep,mid})){
     await recordChatMsg(rid,roomsData[rid].alias,txt,nowTs,true,null,mid,rep);
