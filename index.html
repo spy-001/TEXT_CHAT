@@ -2276,7 +2276,9 @@ function connectRoom(rid,auto=false){
     const plainBytes=await aesGcmDecryptBytes(epochKey,digitsToBytes(pkt.ct),aad);
     const inner=JSON.parse(TD.decode(plainBytes));
     if(typeof pkt.seq==="number")c.rxSeqByPeer.set(seqKey,pkt.seq);
-    if(inner.type==="unsend"){
+    if(inner.type==="read_ack"&&Array.isArray(inner.mids)){
+      for(const id of inner.mids)await updateMsgStatus(rid,id,"read");
+    }else if(inner.type==="unsend"){
       await applyRemoteUnsend(rid,inner.mid);
       st(`MESSAGE UNSENT IN [#${rid}]`,"var(--wrn)");
     }else if(inner.type==="typing"){
