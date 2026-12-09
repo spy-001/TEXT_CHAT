@@ -187,6 +187,66 @@ html.theme-transitioning *::after{
   pointer-events:auto;
 }
 
+.screen-settings{
+  z-index:25;
+  background:var(--sf);
+  backdrop-filter:blur(8px);
+  -webkit-backdrop-filter:blur(8px);
+  transform:translateY(100%);
+  opacity:0;
+  pointer-events:none;
+}
+
+.screen-settings.active{
+  transform:translateY(0);
+  opacity:1;
+  pointer-events:auto;
+}
+
+.set-list{
+  flex:1;
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+  overflow-y:auto;
+  padding-right:2px;
+}
+
+.set-list::-webkit-scrollbar{width:5px}
+.set-list::-webkit-scrollbar-thumb{background:var(--bd);border-radius:5px}
+
+.set-item{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:12px;
+  padding:14px;
+  background:var(--in);
+  backdrop-filter:blur(8px);
+  -webkit-backdrop-filter:blur(8px);
+  border:1px solid var(--bd);
+  border-radius:12px;
+}
+
+.set-info{
+  display:flex;
+  flex-direction:column;
+  gap:4px;
+}
+
+.set-title{
+  font-size:13px;
+  font-weight:700;
+  color:var(--txt);
+  letter-spacing:.5px;
+}
+
+.set-desc{
+  font-size:10px;
+  color:var(--mut);
+  line-height:1.45;
+}
+
 .top{
   display:flex;
   justify-content:space-between;
@@ -1457,6 +1517,125 @@ audio.e2ee-aud{
 .msg-st.q{color:var(--wrn);border:1px solid var(--wrn)}
 .msg-st.s{color:var(--mut)}
 .msg-st.r{color:var(--pri)}
+
+@keyframes wipeShimmer{
+  0%{transform:translateX(-100%)}
+  100%{transform:translateX(200%)}
+}
+.wipe-prog-wrap{
+  width:100%;
+  height:12px;
+  background:var(--in);
+  border:1px solid var(--bd);
+  border-radius:8px;
+  overflow:hidden;
+  margin:14px 0 9px;
+  box-shadow:inset 0 1px 4px rgba(0,0,0,.4);
+}
+.wipe-prog-fill{
+  position:relative;
+  height:100%;
+  width:0%;
+  background:var(--err);
+  box-shadow:0 0 14px rgba(255,65,104,.55);
+  overflow:hidden;
+  will-change:width;
+  transition:background .35s,box-shadow .35s;
+}
+.wipe-prog-fill.done{
+  background:var(--pri);
+  box-shadow:0 0 14px var(--glow);
+}
+.wipe-prog-fill::after{
+  content:"";
+  position:absolute;
+  inset:0;
+  width:50%;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.42),transparent);
+  animation:wipeShimmer 2.7s ease-in-out infinite;
+}
+.wipe-step-txt{
+  font-size:11px;
+  color:var(--acc);
+  font-weight:700;
+  letter-spacing:.5px;
+  text-align:center;
+}
+
+[data-style="modern"]{
+  --bg:linear-gradient(145deg,#0f172a 0%,#1e293b 100%);
+  --sf:rgba(30,41,59,.78);
+  --sf-h:rgba(51,65,85,.88);
+  --in:rgba(15,23,42,.62);
+  --m-s:rgba(59,130,246,.22);
+  --m-p:rgba(148,163,184,.16);
+  --pri:#3b82f6;
+  --glow:rgba(59,130,246,.25);
+  --err:#ef4444;
+  --wrn:#f59e0b;
+  --acc:#38bdf8;
+  --txt:#f8fafc;
+  --mut:#94a3b8;
+  --sub:#cbd5e1;
+  --bd:rgba(148,163,184,.22);
+  --sh:0 20px 50px rgba(0,0,0,.35);
+  --ov:rgba(15,23,42,.72);
+}
+
+[data-style="modern"][data-theme="light"]{
+  --bg:linear-gradient(145deg,#f1f5f9 0%,#e2e8f0 100%);
+  --sf:rgba(255,255,255,.85);
+  --sf-h:rgba(248,250,252,.95);
+  --in:rgba(241,245,249,.78);
+  --m-s:rgba(37,99,235,.12);
+  --m-p:rgba(100,116,139,.1);
+  --pri:#2563eb;
+  --glow:rgba(37,99,235,.15);
+  --err:#dc2626;
+  --wrn:#d97706;
+  --acc:#0284c7;
+  --txt:#0f172a;
+  --mut:#64748b;
+  --sub:#475569;
+  --bd:rgba(15,23,42,.12);
+  --sh:0 18px 40px rgba(15,23,42,.08);
+  --ov:rgba(226,232,240,.75);
+}
+
+[data-style="modern"] *{
+  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+}
+
+[data-style="modern"] body::before{
+  display:none;
+}
+
+[data-style="modern"] h2{
+  text-shadow:none;
+  letter-spacing:.4px;
+}
+
+[data-style="modern"] .cur{
+  border-radius:2px;
+  width:6px;
+}
+
+[data-style="modern"] .b-tx,
+[data-style="modern"] .btn-join-center,
+[data-style="modern"] .unread-badge,
+[data-style="modern"] .b-lk:hover:not(:disabled),
+[data-style="modern"] .btn-back:hover,
+[data-style="modern"] .m-btn:hover{
+  color:#ffffff;
+  box-shadow:none;
+}
+
+[data-style="modern"] .msg,
+[data-style="modern"] .dlg,
+[data-style="modern"] .sheet-box,
+[data-style="modern"] .set-item{
+  border-radius:14px;
+}
 </style>
 </head>
 <body>
@@ -1476,18 +1655,7 @@ audio.e2ee-aud{
         <span class="badge" id="keyBadge">E2EE: AES-256-GCM + ECDH-P256</span>
       </div>
       <div class="ctrls">
-        <div class="grp">
-          <span class="cap">ALERTS</span>
-          <div class="sw"><button id="pushBtn" onclick="reqPush()">PUSH: OFF</button></div>
-        </div>
-        <div class="grp">
-          <span class="cap">THEME</span>
-          <div class="sw">
-            <button data-t="dark" onclick="setTheme('dark')">DARK</button>
-            <button data-t="light" onclick="setTheme('light')">LIGHT</button>
-            <button data-t="system" onclick="setTheme('system')">SYSTEM</button>
-          </div>
-        </div>
+        <button class="btn b-lk" onclick="openSettings()">[ SETTINGS ]</button>
       </div>
     </div>
     <div class="home-toolbar">
@@ -1513,7 +1681,7 @@ audio.e2ee-aud{
       <div class="chat-hdr-right">
         <button class="m-btn" onclick="openFingerprintModal()">[ VERIFY ]</button>
         <button class="m-btn" onclick="openRenameModal()">[ CALLSIGN ]</button>
-        <button class="m-btn" onclick="copyUri(activeRoom)">[ URI ]</button>
+        <button class="m-btn" onclick="copyUri(activeRoom)">[ URL ]</button>
       </div>
     </div>
     <div class="term">
@@ -1545,6 +1713,80 @@ audio.e2ee-aud{
       <div id="prCnt">ACTIVE_NODES: <span>0</span></div>
     </div>
   </div>
+  <div class="screen screen-settings" id="settingsScreen">
+    <div class="chat-hdr">
+      <div class="chat-hdr-left">
+        <button class="btn-back" onclick="closeSettings()">&lt; BACK</button>
+        <div class="chat-title-box">
+          <div class="chat-room-id">SYSTEM_SETTINGS</div>
+          <div class="chat-room-alias">PREFERENCES &amp; SECURITY VAULT</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="set-list">
+      <div class="set-item">
+        <div class="set-info">
+          <div class="set-title">INTERFACE STYLE</div>
+          <div class="set-desc">SWITCH BETWEEN SCI-FI TERMINAL &amp; MODERN MINIMAL</div>
+        </div>
+        <button class="btn b-lk" id="styleOpenBtn" onclick="openStyleModal()">STYLE: SCI-FI</button>
+      </div>
+
+      <div class="set-item">
+        <div class="set-info">
+          <div class="set-title">INTERFACE THEME</div>
+          <div class="set-desc">SELECT VISUAL COLOR SCHEME (DARK / LIGHT / SYSTEM)</div>
+        </div>
+        <button class="btn b-lk" id="themeOpenBtn" onclick="openThemeModal()">THEME: SYSTEM</button>
+      </div>
+
+      <div class="set-item">
+        <div class="set-info">
+          <div class="set-title">DEFAULT CALLSIGN</div>
+          <div class="set-desc" id="defAliasSub">CURRENT: NODE_0000</div>
+        </div>
+        <button class="btn b-lk" onclick="openDefAliasModal()">[ EDIT ]</button>
+      </div>
+
+      <div class="set-item">
+        <div class="set-info">
+          <div class="set-title">AUDIO ALERTS</div>
+          <div class="set-desc">TERMINAL SOUND EFFECTS FOR INCOMING MESSAGES</div>
+        </div>
+        <button class="btn b-lk" id="soundBtn" onclick="toggleSound()">SOUND: ON</button>
+      </div>
+
+      <div class="set-item">
+        <div class="set-info">
+          <div class="set-title">PUSH NOTIFICATIONS</div>
+          <div class="set-desc">BACKGROUND BROWSER ALERTS FOR NEW PAYLOADS</div>
+        </div>
+        <button class="btn b-lk" id="pushBtn" onclick="reqPush()">PUSH: OFF</button>
+      </div>
+
+      <div class="set-item">
+        <div class="set-info">
+          <div class="set-title">DEVICE IDENTITY ID</div>
+          <div class="set-desc" id="setDeviceFp" style="color:var(--acc);font-weight:700">LOADING...</div>
+        </div>
+        <button class="btn b-lk" onclick="copyDeviceFp()">[ COPY ]</button>
+      </div>
+
+      <div class="set-item" style="border-color:rgba(255,65,104,.35)">
+        <div class="set-info">
+          <div class="set-title" style="color:var(--err)">FACTORY RESET // WIPE</div>
+          <div class="set-desc">PERMANENTLY ERASE ALL E2EE KEYS &amp; LOCAL HISTORIES</div>
+        </div>
+        <button class="btn b-dc" onclick="openWipeModal()">[ WIPE DATA ]</button>
+      </div>
+    </div>
+
+    <div class="ft">
+      <div>CONFIG: <span>LOCAL_ENCRYPTED</span></div>
+      <div>VER: <span>E2EE_V2</span></div>
+    </div>
+  </div>
 </div>
 <div class="mod" id="joinMod" role="dialog" aria-modal="true">
   <div class="dlg">
@@ -1571,6 +1813,62 @@ audio.e2ee-aud{
     <h3>IDENTITY &amp; EPOCH FINGERPRINT</h3>
     <p id="fpBody" style="word-break:break-all;font-family:monospace;"></p>
     <div class="dlg-actions"><button class="btn b-lk" onclick="$('fpMod').classList.remove('on')">[ CLOSE ]</button></div>
+  </div>
+</div>
+
+<div class="mod" id="styleMod" role="dialog" aria-modal="true">
+  <div class="dlg">
+    <h3>SELECT INTERFACE STYLE</h3>
+    <p>CHOOSE VISUAL DESIGN ARCHITECTURE.</p>
+    <div class="dlg-actions col">
+      <button class="sheet-btn" data-st="scifi" onclick="selectStyleFromModal('scifi')"><span>SCI-FI TERMINAL (NEON &amp; MONO)</span><span>[SCI-FI]</span></button>
+      <button class="sheet-btn" data-st="modern" onclick="selectStyleFromModal('modern')"><span>MODERN MINIMAL (CLEAN &amp; SANS)</span><span>[MODERN]</span></button>
+    </div>
+    <div class="dlg-actions">
+      <button class="btn b-dc" onclick="closeStyleModal()">CLOSE</button>
+    </div>
+  </div>
+</div>
+
+<div class="mod" id="themeMod" role="dialog" aria-modal="true">
+  <div class="dlg">
+    <h3>SELECT INTERFACE THEME</h3>
+    <p>CHOOSE YOUR PREFERRED TERMINAL COLOR SCHEME.</p>
+    <div class="dlg-actions col">
+      <button class="sheet-btn" data-t="dark" onclick="selectThemeFromModal('dark')"><span>DARK MODE</span><span>[DARK]</span></button>
+      <button class="sheet-btn" data-t="light" onclick="selectThemeFromModal('light')"><span>LIGHT MODE</span><span>[LIGHT]</span></button>
+      <button class="sheet-btn" data-t="system" onclick="selectThemeFromModal('system')"><span>FOLLOW SYSTEM</span><span>[AUTO]</span></button>
+    </div>
+    <div class="dlg-actions">
+      <button class="btn b-dc" onclick="closeThemeModal()">CLOSE</button>
+    </div>
+  </div>
+</div>
+
+<div class="mod" id="defAliasMod" role="dialog" aria-modal="true">
+  <div class="dlg">
+    <h3>DEFAULT CALLSIGN</h3>
+    <p>SET YOUR DEFAULT CALLSIGN FOR JOINING NEW CHANNELS.</p>
+    <div class="fld"><label>CALLSIGN (2-20 CHARS)</label><input type="text" id="defAliasIn" maxlength="20" autocomplete="off"></div>
+    <div class="dlg-actions">
+      <button class="btn b-dc" onclick="closeDefAliasModal()">CANCEL</button>
+      <button class="btn b-lk" onclick="saveDefAlias()">[ SAVE ]</button>
+    </div>
+  </div>
+</div>
+
+<div class="mod" id="wipeMod" role="alertdialog" aria-modal="true">
+  <div class="dlg err-box" id="wipeDlgBox">
+    <h3 id="wipeTitle">FACTORY RESET // WARNING</h3>
+    <p id="wipeDesc">THIS ACTION WILL PERMANENTLY ERASE ALL E2EE PRIVATE KEYS (ECDH P-256), ROOM PASSKEYS, AND ENCRYPTED CHAT HISTORIES FROM THIS DEVICE.</p>
+    <div id="wipeProgBox" style="display:none">
+      <div class="wipe-prog-wrap"><div class="wipe-prog-fill" id="wipeFill"></div></div>
+      <div class="wipe-step-txt" id="wipeStepTxt">[0%] INITIALIZING WIPE...</div>
+    </div>
+    <div class="dlg-actions" id="wipeActions">
+      <button class="btn b-lk" id="wipeCancelBtn" onclick="closeWipeModal()">CANCEL</button>
+      <button class="btn b-dc" id="wipeConfirmBtn" onclick="confirmWipeRound1()">[ WIPE ALL DATA ]</button>
+    </div>
   </div>
 </div>
 
@@ -1633,14 +1931,41 @@ let unreadTotal=0,actx=null,pushOn="Notification"in window&&Notification.permiss
 activeRoom=null,ctxTargetRoom=null,toastTargetRoom=null,toastTimer=null,
 tabState="INIT",tabCheckTimer=null,deviceIdentity=null,localStoreKey=null,roomsData={};
 
+let activeDB=null;
 function openCryptoDB(){
+  if(activeDB)return Promise.resolve(activeDB);
   return new Promise((res,rej)=>{
-    const req=indexedDB.open("TEXT_CHAT_E2EE_DB",1);
+    const req=indexedDB.open("TEXT_CHAT_E2EE_DB",2);
     req.onupgradeneeded=()=>{
       const db=req.result;
       if(!db.objectStoreNames.contains("keys"))db.createObjectStore("keys");
+      if(!db.objectStoreNames.contains("rooms"))db.createObjectStore("rooms");
     };
+    req.onsuccess=()=>{
+      activeDB=req.result;
+      activeDB.onversionchange=()=>{activeDB.close();activeDB=null};
+      res(activeDB);
+    };
+    req.onerror=()=>rej(req.error);
+  });
+}
+
+async function idbRoomGet(k){
+  const db=await openCryptoDB();
+  return new Promise((res,rej)=>{
+    const tx=db.transaction("rooms","readonly");
+    const req=tx.objectStore("rooms").get(k);
     req.onsuccess=()=>res(req.result);
+    req.onerror=()=>rej(req.error);
+  });
+}
+
+async function idbRoomSet(k,v){
+  const db=await openCryptoDB();
+  return new Promise((res,rej)=>{
+    const tx=db.transaction("rooms","readwrite");
+    const req=tx.objectStore("rooms").put(v,k);
+    req.onsuccess=()=>res();
     req.onerror=()=>rej(req.error);
   });
 }
@@ -1757,6 +2082,14 @@ function getCkRaw(k){
 let theme=getCkRaw("td_theme")||"system",
 defaultAlias=getCkRaw("td_alias")||("NODE_"+Math.floor(1000+Math.random()*9000));
 
+function clearLegacyRoomCookies(){
+  const count=parseInt(getCkRaw("td_rooms_n")||"0",10);
+  if(count>0){
+    for(let i=0;i<count;i++)document.cookie=`td_rooms_${i}=;path=/;max-age=0`;
+    document.cookie="td_rooms_n=;path=/;max-age=0";
+  }
+}
+
 async function saveRoomsState(){
   const trimmed={};
   for(const[rid,r]of Object.entries(roomsData)){
@@ -1768,24 +2101,52 @@ async function saveRoomsState(){
     };
   }
   roomsData=trimmed;
+  if(!localStoreKey)return;
   try{
-    if(localStoreKey){
-      const rawBytes=TE.encode(JSON.stringify(roomsData));
-      const encBytes=await aesGcmEncryptBytes(localStoreKey,rawBytes,"LOCAL_ROOMS_V2");
-      localStorage.setItem("td_rooms_enc_v2",bytesToDigits(encBytes));
+    const rawBytes=TE.encode(JSON.stringify(roomsData));
+    const encBytes=await aesGcmEncryptBytes(localStoreKey,rawBytes,"LOCAL_ROOMS_V2");
+    await idbRoomSet("td_rooms_enc_v2",encBytes);
+    localStorage.removeItem("td_rooms_enc_v2");
+  }catch(_){
+    try{
+      for(const r of Object.values(roomsData)){
+        if(Array.isArray(r.msgs))r.msgs.forEach(m=>{if(m.file)m.file=null});
+      }
+      const fallbackBytes=TE.encode(JSON.stringify(roomsData));
+      const encFallback=await aesGcmEncryptBytes(localStoreKey,fallbackBytes,"LOCAL_ROOMS_V2");
+      await idbRoomSet("td_rooms_enc_v2",encFallback);
+      st("STORAGE FULL // PRUNED OLD MEDIA","var(--wrn)");
+    }catch(__){
+      st("ERR // DISK_QUOTA_EXCEEDED","var(--err)");
     }
-  }catch(_){}
+  }
 }
 
 async function loadRoomsState(){
   try{
-    const encDigits=localStorage.getItem("td_rooms_enc_v2");
-    if(encDigits&&localStoreKey){
-      const decBytes=await aesGcmDecryptBytes(localStoreKey,digitsToBytes(encDigits),"LOCAL_ROOMS_V2");
+    const idbEnc=await idbRoomGet("td_rooms_enc_v2");
+    if(idbEnc&&localStoreKey){
+      const decBytes=await aesGcmDecryptBytes(localStoreKey,new Uint8Array(idbEnc),"LOCAL_ROOMS_V2");
       const parsed=JSON.parse(TD.decode(decBytes));
-      if(parsed&&typeof parsed==="object")return parsed;
+      if(parsed&&typeof parsed==="object"){
+        clearLegacyRoomCookies();
+        return parsed;
+      }
     }
   }catch(_){}
+
+  try{
+    const lsDigits=localStorage.getItem("td_rooms_enc_v2");
+    if(lsDigits&&localStoreKey){
+      const decBytes=await aesGcmDecryptBytes(localStoreKey,digitsToBytes(lsDigits),"LOCAL_ROOMS_V2");
+      const parsed=JSON.parse(TD.decode(decBytes));
+      if(parsed&&typeof parsed==="object"){
+        clearLegacyRoomCookies();
+        return parsed;
+      }
+    }
+  }catch(_){}
+
   const count=parseInt(getCkRaw("td_rooms_n")||"0",10);
   if(count>0){
     let full="";
@@ -1797,11 +2158,17 @@ async function loadRoomsState(){
           legacy[rid].msgs=legacy[rid].msgs.map(m=>({...m,legacy:true}));
         }
       }
+      clearLegacyRoomCookies();
       return legacy;
     }catch(_){}
   }
   return {};
 }
+
+setInterval(()=>{
+  const now=Date.now();
+  for(const[k,v]of pendingChunks)if(now-v.ts>15000)pendingChunks.delete(k);
+},30000);
 
 function showTabPrompt(){
   tabState="PROMPT";
@@ -1825,6 +2192,7 @@ async function activateCurrentTab(){
   tabState="ACTIVE";
   $("tabGuard").classList.remove("on");
   roomsData=await loadRoomsState();
+  await loadOutboxState();
   await saveRoomsState();
   renderHome();
   syncAllRoomConnections();
@@ -1857,6 +2225,7 @@ function initSingleTabGuard(){
 }
 
 function beep(tp="msg"){
+  if(!soundOn)return;
   try{
     if(!actx)actx=new(window.AudioContext||window.webkitAudioContext)();
     if(actx.state==="suspended")actx.resume();
@@ -1882,7 +2251,8 @@ function updPushBtn(){
   if(!("Notification"in window)){b.textContent="PUSH: N/A";b.disabled=true;return}
   pushOn=Notification.permission==="granted";
   b.textContent=pushOn?"PUSH: ARMED":Notification.permission==="denied"?"PUSH: BLOCKED":"PUSH: OFF";
-  b.className=pushOn?"act-p":"";
+  b.className="btn b-lk";
+  b.style.color=pushOn?"var(--pri)":Notification.permission==="denied"?"var(--err)":"var(--mut)";
 }
 
 async function reqPush(){
@@ -1941,23 +2311,160 @@ function applyTheme(t){
   clearTimeout(themeTransitionTimer);
   themeTransitionTimer=setTimeout(()=>{root.classList.remove("theme-transitioning");root.style.removeProperty("--theme-prev-bg")},720);
 }
+let soundOn=getCkRaw("td_sound")!=="0";
+
+function updSettingsUI(){
+  if($("defAliasSub"))$("defAliasSub").textContent=`CURRENT: ${defaultAlias}`;
+  if($("soundBtn")){
+    $("soundBtn").textContent=soundOn?"SOUND: ON":"SOUND: OFF";
+    $("soundBtn").style.color=soundOn?"var(--pri)":"var(--mut)";
+  }
+  if($("setDeviceFp")&&deviceIdentity)$("setDeviceFp").textContent=deviceIdentity.fp;
+}
+
+function openSettings(){
+  updSettingsUI();
+  $("homeScreen").classList.add("under");
+  $("settingsScreen").classList.add("active");
+}
+
+function closeSettings(){
+  $("settingsScreen").classList.remove("active");
+  $("homeScreen").classList.remove("under");
+}
+
+function toggleSound(){
+  soundOn=!soundOn;
+  setCkRaw("td_sound",soundOn?"1":"0");
+  updSettingsUI();
+  if(soundOn)beep("sys");
+}
+
+function copyDeviceFp(){
+  if(!deviceIdentity)return;
+  navigator.clipboard.writeText(deviceIdentity.fp).then(()=>{
+    const btn=document.querySelector('[onclick="copyDeviceFp()"]');
+    if(btn){btn.textContent="[ COPIED ]";setTimeout(()=>btn.textContent="[ COPY ]",1500)}
+    st("DEVICE_ID_COPIED","var(--acc)");
+  });
+}
+
+function openDefAliasModal(){
+  $("defAliasIn").value=defaultAlias;
+  $("defAliasMod").classList.add("on");
+  setTimeout(()=>$("defAliasIn").focus(),120);
+}
+
+function closeDefAliasModal(){
+  $("defAliasMod").classList.remove("on");
+}
+
+$("defAliasMod").onclick=e=>{if(e.target===$("defAliasMod"))closeDefAliasModal()};
+$("defAliasIn").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();saveDefAlias()}};
+
+function saveDefAlias(){
+  const al=cleanAl($("defAliasIn").value);
+  if(!(al.length>=2)){
+    showMod("INVALID CALLSIGN","CALLSIGN MUST BE 2 TO 20 VALID CHARACTERS.");
+    return;
+  }
+  defaultAlias=al;
+  setCkRaw("td_alias",al);
+  updSettingsUI();
+  closeDefAliasModal();
+  beep("sys");
+}
+
+function openThemeModal(){
+  $("themeMod").classList.add("on");
+}
+
+function closeThemeModal(){
+  $("themeMod").classList.remove("on");
+}
+
+$("themeMod").onclick=e=>{if(e.target===$("themeMod"))closeThemeModal()};
+
+function selectThemeFromModal(t){
+  setTheme(t);
+  closeThemeModal();
+}
+
+let uiStyle=getCkRaw("td_style")||"scifi";
+
+function openStyleModal(){$("styleMod").classList.add("on")}
+function closeStyleModal(){$("styleMod").classList.remove("on")}
+$("styleMod").onclick=e=>{if(e.target===$("styleMod"))closeStyleModal()};
+
+function selectStyleFromModal(s){
+  setStyle(s);
+  closeStyleModal();
+}
+
+function setStyle(s){
+  uiStyle=s;setCkRaw("td_style",s);
+  document.documentElement.setAttribute("data-style",s);
+  document.querySelectorAll("[data-st]").forEach(b=>{
+    const isAct=b.dataset.st===s;
+    b.style.borderColor=isAct?"var(--pri)":"var(--bd)";
+    b.style.color=isAct?"var(--pri)":"var(--txt)";
+    b.style.background=isAct?"var(--m-s)":"var(--in)";
+  });
+  if($("styleOpenBtn"))$("styleOpenBtn").textContent=`STYLE: ${s==="scifi"?"SCI-FI":"MODERN"}`;
+}
+
 function setTheme(t){
   theme=t;setCkRaw("td_theme",t);
-  document.querySelectorAll("[data-t]").forEach(b=>b.className=b.dataset.t===t?"act-p":"");
+  document.querySelectorAll("[data-t]").forEach(b=>{
+    const isAct=b.dataset.t===t;
+    b.style.borderColor=isAct?"var(--pri)":"var(--bd)";
+    b.style.color=isAct?"var(--pri)":"var(--txt)";
+    b.style.background=isAct?"var(--m-s)":"var(--in)";
+  });
+  if($("themeOpenBtn"))$("themeOpenBtn").textContent=`THEME: ${t.toUpperCase()}`;
   applyTheme(t);
 }
+
 sysDark.addEventListener("change",()=>{if(theme==="system")applyTheme("system")});
 const outboxQueue=new Map();
 
-function enqueueOutbox(rid,item){
+async function saveOutboxState(){
+  if(!localStoreKey)return;
+  try{
+    const obj=Object.fromEntries(outboxQueue);
+    const rawBytes=TE.encode(JSON.stringify(obj));
+    const encBytes=await aesGcmEncryptBytes(localStoreKey,rawBytes,"LOCAL_OUTBOX_V1");
+    await idbRoomSet("td_outbox_enc_v1",encBytes);
+  }catch(_){}
+}
+
+async function loadOutboxState(){
+  try{
+    const idbEnc=await idbRoomGet("td_outbox_enc_v1");
+    if(idbEnc&&localStoreKey){
+      const decBytes=await aesGcmDecryptBytes(localStoreKey,new Uint8Array(idbEnc),"LOCAL_OUTBOX_V1");
+      const parsed=JSON.parse(TD.decode(decBytes));
+      if(parsed&&typeof parsed==="object"){
+        outboxQueue.clear();
+        for(const[k,v]of Object.entries(parsed)){
+          if(Array.isArray(v)&&v.length>0)outboxQueue.set(k,v);
+        }
+      }
+    }
+  }catch(_){}
+}
+
+async function enqueueOutbox(rid,item){
   if(!outboxQueue.has(rid))outboxQueue.set(rid,[]);
   outboxQueue.get(rid).push(item);
+  await saveOutboxState();
 }
 
 async function flushOutbox(rid){
   const q=outboxQueue.get(rid);
   const c=conns.get(rid);
   if(!q||q.length===0||!c||!c.ws||c.ws.readyState!==1||!c.currentEpochId)return;
+  let changed=false;
   while(q.length>0){
     if(!c.ws||c.ws.readyState!==1||!c.currentEpochId)break;
     const item=q[0];
@@ -1969,6 +2476,7 @@ async function flushOutbox(rid){
     }
     if(ok){
       q.shift();
+      changed=true;
       await updateMsgStatus(rid,item.mid,"sent");
       st(`FLUSHED QUEUED MSG [#${rid}]`,"var(--pri)");
     }else{
@@ -1976,16 +2484,26 @@ async function flushOutbox(rid){
     }
     await new Promise(r=>setTimeout(r,150));
   }
+  if(q.length===0)outboxQueue.delete(rid);
+  if(changed)await saveOutboxState();
 }
 
 async function updateMsgStatus(rid,mid,status){
   const r=roomsData[rid];
   if(!r||!Array.isArray(r.msgs))return;
   const m=r.msgs.find(x=>x.mid===mid);
-  if(m&&m.status!=="read"){
+  if(m&&m.status!=="read"&&m.status!==status){
     m.status=status;
     await saveRoomsState();
-    if(activeRoom===rid)renderRoomLog(rid);
+    if(activeRoom===rid){
+      const el=document.querySelector(`[data-mid="${mid}"] .msg-st`);
+      if(el){
+        el.className="msg-st "+(status==="queued"?"q":status==="read"?"r":"s");
+        el.textContent=status==="queued"?"[QUEUED]":status==="read"?"[READ]":"[SENT]";
+      }else{
+        renderRoomLog(rid);
+      }
+    }
   }
 }
 
@@ -2078,6 +2596,30 @@ async function trustNewFingerprint(rid,alias,newFp){
   await saveRoomsState();
   sysMsg(rid,`TRUSTED NEW IDENTITY FOR [${alias}] (FP:${newFp.slice(0,8)})`);
   openFingerprintModal();
+}
+
+async function autoSyncMeshToPeer(rid,targetSid,targetAlias){
+  const r=roomsData[rid],c=conns.get(rid);
+  if(!r||!c||!c.ws||c.ws.readyState!==1||!c.peers.has(targetSid))return;
+  if(!Array.isArray(r.msgs)||r.msgs.length===0)return;
+  const activeCount=c.peers.size;
+  if(activeCount>2&&Math.random()>(2/activeCount))return;
+  const recent=r.msgs.slice(-15);
+  for(const m of recent){
+    if(!c.ws||c.ws.readyState!==1||!c.peers.has(targetSid))break;
+    if(m.legacy||m.whisperTo)continue;
+    await sendEncryptedChat(rid,{
+      type:"sync_msg",
+      targetSid:targetSid,
+      origAlias:m.s,
+      text:m.t,
+      origTs:m.ts,
+      mid:m.mid||(m.s+"_"+m.ts+"_"+m.t.slice(0,12)),
+      file:m.file||null,
+      reply:m.reply||null
+    });
+    await new Promise(res=>setTimeout(res,180+Math.floor(Math.random()*120)));
+  }
 }
 
 async function syncHistoryToPeer(rid,targetSid,targetAlias){
@@ -2261,7 +2803,7 @@ function disconnectAllConns(){
 function connectRoom(rid,auto=false){
   if(tabState!=="ACTIVE"||!roomsData[rid]||!deviceIdentity)return;
   disconnectRoomConn(rid,false);
-  const c={ws:null,peers:new Map(),epochs:new Map(),currentEpochId:null,txSeq:0,rxSeqByPeer:new Map(),pendingMsgs:new Map(),hb:null,reconn:null};
+  const c={ws:null,peers:new Map(),epochs:new Map(),currentEpochId:null,txSeq:0,rxSeqByPeer:new Map(),pendingMsgs:new Map(),hb:null,reconn:null,lastRx:Date.now()};
   conns.set(rid,c);
   const ws=new WebSocket("wss://clouddata.turbowarp.org");
   c.ws=ws;
@@ -2306,8 +2848,10 @@ function connectRoom(rid,auto=false){
 
   ws.onopen=async()=>{
     if(conns.get(rid)!==c)return;
+    c.lastRx=Date.now();
     ws.send(JSON.stringify({method:"handshake",user:WSU,project_id:rid}));
     await rotateRoomEpoch(rid,"INIT");
+    await flushOutbox(rid);
     if(activeRoom===rid){
       syncConnBtns();updHdr();st(`E2EE LINKED [NODE:${rid}]`,"var(--pri)");
       if(!auto)sysMsg(rid,`CONNECTED TO #${rid} AS [${roomsData[rid].alias}] (AES-256-GCM)`);
@@ -2315,13 +2859,19 @@ function connectRoom(rid,auto=false){
     renderHome();
     await sendCloudEnvelope(rid,VAR_MEM,{t:"join",sid:SID,alias:roomsData[rid].alias,fp:deviceIdentity.fp,pubJwk:deviceIdentity.pubJwk});
     c.hb=setInterval(()=>{
-      if(c.ws&&c.ws.readyState===1&&roomsData[rid]){
+      if(!c.ws||c.ws.readyState!==1)return;
+      if(Date.now()-c.lastRx>38000){
+        try{c.ws.close()}catch(_){}
+        return;
+      }
+      if(roomsData[rid]){
         sendCloudEnvelope(rid,VAR_MEM,{t:"ping",sid:SID,alias:roomsData[rid].alias,fp:deviceIdentity.fp,pubJwk:deviceIdentity.pubJwk});
       }
     },14000);
   };
 
   ws.onmessage=async ev=>{
+    c.lastRx=Date.now();
     if(!roomsData[rid]||tabState!=="ACTIVE")return;
     const r=roomsData[rid];
     for(const ln of ev.data.split("\n")){
@@ -2370,6 +2920,8 @@ function connectRoom(rid,auto=false){
           }
           if(activeRoom===rid)updPeers();
           if(pkt.t==="join"){
+            const peerKey=(pkt.alias||"").toLowerCase();
+            const isVerifiedPeer=!!(r.knownFps&&r.knownFps[peerKey]&&r.knownFps[peerKey]===pkt.fp);
             if(!dup){sysMsg(rid,`NODE [${pkt.alias}] JOINED // ISSUING NEW EPOCH KEY`);if(activeRoom===rid)beep("sys")}
             await sendCloudEnvelope(rid,VAR_MEM,{t:"ack",sid:SID,alias:r.alias,fp:deviceIdentity.fp,pubJwk:deviceIdentity.pubJwk});
             if(SID>pkt.sid||c.peers.size===1){
@@ -2380,6 +2932,10 @@ function connectRoom(rid,auto=false){
               for(const rep of Object.values(r.reportedFps)){
                 if(Date.now()-rep.ts<86400000)await sendEncryptedChat(rid,{type:"alert",text:rep.msg});
               }
+            }
+            if(isVerifiedPeer&&Array.isArray(r.msgs)&&r.msgs.length>0){
+              const jitterMs=700+Math.floor(Math.random()*2500);
+              setTimeout(()=>autoSyncMeshToPeer(rid,pkt.sid,pkt.alias),jitterMs);
             }
           }else if(pkt.t==="ack"&&isNew){
             sysMsg(rid,`PEER_ONLINE: [${pkt.alias}] (FP:${(pkt.fp||"").slice(0,8)})`);
@@ -2448,7 +3004,7 @@ function connectRoom(rid,auto=false){
           if(!epochKey){
             if(!c.pendingMsgs.has(pkt.epochId))c.pendingMsgs.set(pkt.epochId,[]);
             const qList=c.pendingMsgs.get(pkt.epochId);
-            if(qList.length<10)qList.push({pkt,ts:Date.now()});
+            if(!(qList.length>=10))qList.push({pkt,ts:Date.now()});
             await sendCloudEnvelope(rid,VAR_KEY,{t:"req_key",from:SID,to:pkt.sid,epochId:pkt.epochId});
             if(activeRoom===rid)sysMsg(rid,`BUFFERED & REQUESTING KEY [${pkt.epochId.slice(0,6)}]...`,"w");
             continue;
@@ -2541,7 +3097,10 @@ async function applyRemoteUnsend(rid,mid){
   if(Array.isArray(r.msgs))r.msgs=r.msgs.filter(m=>m.mid!==mid);
   scrubDeletedReply(r,mid);
   await saveRoomsState();
-  if(activeRoom===rid)renderRoomLog(rid);
+  if(activeRoom===rid){
+    document.querySelectorAll("audio").forEach(a=>{try{a.pause();a.src=""}catch(_){}});
+    renderRoomLog(rid);
+  }
   renderHome();
 }
 
@@ -2820,7 +3379,9 @@ function attachItemGestures(el,rid){
   el.addEventListener("click",e=>{if(longPressed){e.preventDefault();e.stopPropagation();longPressed=false;return}openRoom(rid)});
 }
 async function openRoom(rid){
-  if(!roomsData[rid])return;activeRoom=rid;roomsData[rid].unread=0;
+  if(!roomsData[rid])return;
+  if($("settingsScreen"))$("settingsScreen").classList.remove("active");
+  activeRoom=rid;roomsData[rid].unread=0;
   await saveRoomsState();renderHome();renderRoomLog(rid);updHdr();updPeers();syncConnBtns();
   if(!conns.has(rid))connectRoom(rid,false);
   $("homeScreen").classList.add("under");$("chatScreen").classList.add("active");
@@ -2919,48 +3480,12 @@ async function unlinkRoom(rid){
   if(!rid||!roomsData[rid])return;
   disconnectRoomConn(rid,true);
   delete roomsData[rid];
+  outboxQueue.delete(rid);
+  await saveOutboxState();
   await saveRoomsState();
   if(activeRoom===rid)backToHome();else renderHome();
   st(`UNLINKED [NODE:${rid}]`,"var(--wrn)");
   beep("sys");
-}
-
-async function tx(){
-  if(!activeRoom||!roomsData[activeRoom])return;
-  const rid=activeRoom,c=conns.get(rid);
-  if(!c||!c.ws||c.ws.readyState!==1||!c.currentEpochId)return;
-  const raw=$("txIn").value;
-  if(!raw.trim())return;
-  const txt=raw.replace(/\s+$/,"");
-  const rep=replyState?{...replyState}:null;
-  if(rep&&rep.mid&&Array.isArray(roomsData[rid].deletedMids)&&roomsData[rid].deletedMids.includes(rep.mid)){
-  rep.t="[MESSAGE UNSENT]";
-}
-  const nowTs=Date.now();
-  const mid=SID+"_"+nowTs+"_"+Math.random().toString(36).slice(2,7);
-  cancelReply();
-  $("txIn").value="";
-  $("txIn").style.height="42px";
-
-  const wMatch=txt.match(/^\/w\s+(\S+)\s+([\s\S]+)$/i);
-  if(wMatch||(rep&&rep.isWhisper)){
-    const targetName=wMatch?wMatch[1]:rep.s;
-    const wText=wMatch?wMatch[2]:txt;
-    if(await sendWhisperChat(rid,targetName,wText,mid,rep)){
-      await recordChatMsg(rid,roomsData[rid].alias,wText,nowTs,true,null,mid,rep,targetName);
-      st(`WHISPER SENT TO [${targetName}]`,"var(--wrn)");
-    }else{
-      showMod("WHISPER FAILED",`PEER "${targetName}" NOT FOUND OR OFFLINE IN THIS CHANNEL.`);
-    }
-    return;
-  }
-
-  if(await sendEncryptedChat(rid,{type:"chat",text:txt,reply:rep,mid})){
-    await recordChatMsg(rid,roomsData[rid].alias,txt,nowTs,true,null,mid,rep);
-    st(`E2EE TRANSMITTED [#${rid}]`,"var(--pri)");
-  }else{
-    st("ERR // PAYLOAD_TOO_LARGE_OR_OFFLINE","var(--err)");
-  }
 }
 
 $("txIn").onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();tx()}};
@@ -2982,12 +3507,6 @@ function handleUrlParams(){
   }
 }
 
-(async()=>{
-  setTheme(theme);
-  updPushBtn();
-  await initCryptoIdentity();
-  initSingleTabGuard();
-})();
 syncConnBtns=function(){
   const c=activeRoom?conns.get(activeRoom):null;
   const online=!!(c&&c.ws&&c.ws.readyState===1&&c.currentEpochId);
@@ -3021,9 +3540,10 @@ aesGcmDecryptBytes=async function(key,combined,aadStr=""){
 const _origAppendMsg=appendDomMsg;
 appendDomMsg=function(s,t,ts,self,fileObj=null,replyObj=null,mid=null,whisperTo=null,status="sent"){
   _origAppendMsg(s,t,ts,self,fileObj,replyObj,mid,whisperTo);
-  if(self){
-    const lastMsg=$("log").lastElementChild;
-    const rt=lastMsg&&lastMsg.querySelector(".meta div");
+  const lastMsg=$("log").lastElementChild;
+  if(mid&&lastMsg)lastMsg.dataset.mid=mid;
+  if(self&&lastMsg){
+    const rt=lastMsg.querySelector(".meta div");
     if(rt){
       const b=document.createElement("span");
       b.className="msg-st "+(status==="queued"?"q":status==="read"?"r":"s");
@@ -3054,48 +3574,56 @@ renderRoomLog=function(rid){
   }
   for(const m of r.msgs)appendDomMsg(m.s,m.t,m.ts,m.self,m.file||null,m.reply||null,m.mid||null,m.whisperTo||null,m.status||"sent");
 };
+
+let tx,isSending=false;
 tx=async function(){
-  if(!activeRoom||!roomsData[activeRoom])return;
+  if(isSending||!activeRoom||!roomsData[activeRoom])return;
   const rid=activeRoom,c=conns.get(rid);
   const online=!!(c&&c.ws&&c.ws.readyState===1&&c.currentEpochId);
   const raw=$("txIn").value;
   if(!raw.trim())return;
-  const txt=raw.replace(/\s+$/,"");
-  const rep=replyState?{...replyState}:null;
-  if(rep&&rep.mid&&Array.isArray(roomsData[rid].deletedMids)&&roomsData[rid].deletedMids.includes(rep.mid))rep.t="[MESSAGE UNSENT]";
-  const nowTs=Date.now(),mid=SID+"_"+nowTs+"_"+Math.random().toString(36).slice(2,7);
-  cancelReply();$("txIn").value="";$("txIn").style.height="42px";
+  isSending=true;
+  try{
+    const txt=raw.replace(/\s+$/,"");
+    const rep=replyState?{...replyState}:null;
+    if(rep&&rep.mid&&Array.isArray(roomsData[rid].deletedMids)&&roomsData[rid].deletedMids.includes(rep.mid))rep.t="[MESSAGE UNSENT]";
+    const nowTs=Date.now(),mid=SID+"_"+nowTs+"_"+Math.random().toString(36).slice(2,7);
+    cancelReply();$("txIn").value="";$("txIn").style.height="42px";
 
-  const wMatch=txt.match(/^\/w\s+(\S+)\s+([\s\S]+)$/i);
-  if(wMatch||(rep&&rep.isWhisper)){
-    const targetName=wMatch?wMatch[1]:rep.s,wText=wMatch?wMatch[2]:txt;
-    if(!online){
-      enqueueOutbox(rid,{isWhisper:true,targetName,text:wText,mid,reply:rep});
-      await recordChatMsg(rid,roomsData[rid].alias,wText,nowTs,true,null,mid,rep,targetName,"queued");
-      st(`OFFLINE // WHISPER QUEUED [#${rid}]`,"var(--wrn)");return;
+    const wMatch=txt.match(/^\/w\s+(\S+)\s+([\s\S]+)$/i);
+    if(wMatch||(rep&&rep.isWhisper)){
+      const targetName=wMatch?wMatch[1]:rep.s,wText=wMatch?wMatch[2]:txt;
+      if(!online){
+        await enqueueOutbox(rid,{isWhisper:true,targetName,text:wText,mid,reply:rep});
+        await recordChatMsg(rid,roomsData[rid].alias,wText,nowTs,true,null,mid,rep,targetName,"queued");
+        st(`OFFLINE // WHISPER QUEUED [#${rid}]`,"var(--wrn)");return;
+      }
+      if(await sendWhisperChat(rid,targetName,wText,mid,rep)){
+        await recordChatMsg(rid,roomsData[rid].alias,wText,nowTs,true,null,mid,rep,targetName,"sent");
+        st(`WHISPER SENT TO [${targetName}]`,"var(--wrn)");
+      }else showMod("WHISPER FAILED",`PEER "${targetName}" NOT FOUND OR OFFLINE.`);
+      return;
     }
-    if(await sendWhisperChat(rid,targetName,wText,mid,rep)){
-      await recordChatMsg(rid,roomsData[rid].alias,wText,nowTs,true,null,mid,rep,targetName,"sent");
-      st(`WHISPER SENT TO [${targetName}]`,"var(--wrn)");
-    }else showMod("WHISPER FAILED",`PEER "${targetName}" NOT FOUND OR OFFLINE.`);
-    return;
-  }
-  if(rep&&rep.isWhisper)rep.t="[PRIVATE WHISPER]";
+    if(rep&&rep.isWhisper)rep.t="[PRIVATE WHISPER]";
 
-  if(!online){
-    enqueueOutbox(rid,{isWhisper:false,text:txt,mid,reply:rep});
-    await recordChatMsg(rid,roomsData[rid].alias,txt,nowTs,true,null,mid,rep,null,"queued");
-    st(`OFFLINE // PAYLOAD QUEUED [#${rid}]`,"var(--wrn)");return;
-  }
-  if(await sendEncryptedChat(rid,{type:"chat",text:txt,reply:rep,mid})){
-    await recordChatMsg(rid,roomsData[rid].alias,txt,nowTs,true,null,mid,rep,null,"sent");
-    st(`E2EE TRANSMITTED [#${rid}]`,"var(--pri)");
-  }else{
-    enqueueOutbox(rid,{isWhisper:false,text:txt,mid,reply:rep});
-    await recordChatMsg(rid,roomsData[rid].alias,txt,nowTs,true,null,mid,rep,null,"queued");
-    st("QUEUED // RETRYING ON RECONNECT","var(--wrn)");
+    if(!online){
+      await enqueueOutbox(rid,{isWhisper:false,text:txt,mid,reply:rep});
+      await recordChatMsg(rid,roomsData[rid].alias,txt,nowTs,true,null,mid,rep,null,"queued");
+      st(`OFFLINE // PAYLOAD QUEUED [#${rid}]`,"var(--wrn)");return;
+    }
+    if(await sendEncryptedChat(rid,{type:"chat",text:txt,reply:rep,mid})){
+      await recordChatMsg(rid,roomsData[rid].alias,txt,nowTs,true,null,mid,rep,null,"sent");
+      st(`E2EE TRANSMITTED [#${rid}]`,"var(--pri)");
+    }else{
+      await enqueueOutbox(rid,{isWhisper:false,text:txt,mid,reply:rep});
+      await recordChatMsg(rid,roomsData[rid].alias,txt,nowTs,true,null,mid,rep,null,"queued");
+      st("QUEUED // RETRYING ON RECONNECT","var(--wrn)");
+    }
+  }finally{
+    isSending=false;
   }
 };
+
 const _origConnect=connectRoom;
 connectRoom=function(rid,auto=false){
   _origConnect(rid,auto);
@@ -3115,6 +3643,137 @@ openRoom=async function(rid){
   sendReadReceipts(rid);
 };
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&activeRoom)sendReadReceipts(activeRoom)});
+
+let isWiping=false,wipeDone=false;
+
+function openWipeModal(){
+  if(isWiping||wipeDone)return;
+  $("wipeDlgBox").className="dlg err-box";
+  $("wipeTitle").textContent="FACTORY RESET // WARNING";
+  $("wipeDesc").textContent="THIS ACTION WILL PERMANENTLY ERASE ALL E2EE PRIVATE KEYS (ECDH P-256), ROOM PASSKEYS, AND ENCRYPTED CHAT HISTORIES FROM THIS DEVICE.";
+  $("wipeProgBox").style.display="none";
+  $("wipeActions").style.display="flex";
+  $("wipeCancelBtn").style.display="inline-block";
+  $("wipeConfirmBtn").className="btn b-dc";
+  $("wipeConfirmBtn").style.width="auto";
+  $("wipeConfirmBtn").textContent="[ WIPE ALL DATA ]";
+  $("wipeConfirmBtn").onclick=confirmWipeRound1;
+  $("wipeFill").classList.remove("done");
+  $("wipeFill").style.width="0%";
+  $("wipeMod").classList.add("on");
+}
+
+function closeWipeModal(){
+  if(isWiping||wipeDone)return;
+  $("wipeMod").classList.remove("on");
+}
+
+$("wipeMod").onclick=e=>{
+  if(e.target===$("wipeMod")&&!isWiping&&!wipeDone)closeWipeModal();
+};
+
+async function confirmWipeRound1(){
+  if(isWiping||wipeDone)return;
+  beep("err");
+  const ok=confirm("FINAL CONFIRMATION (2/2):\n\nALL CRYPTOGRAPHIC KEYS AND ENCRYPTED CHAT HISTORIES WILL BE PERMANENTLY DESTROYED AND CANNOT BE RECOVERED.\n\nCLICK OK TO WIPE IMMEDIATELY OR CANCEL TO ABORT.");
+  if(!ok)return;
+  await executeFactoryWipe();
+}
+
+async function executeFactoryWipe(){
+  isWiping=true;
+  tabState="LOCKED";
+  $("wipeActions").style.display="none";
+  $("wipeProgBox").style.display="block";
+  $("wipeTitle").textContent="SYSTEM PURGE IN PROGRESS";
+  $("wipeDesc").textContent="ERASING CRYPTOGRAPHIC VAULT AND LOCAL BUFFERS. DO NOT CLOSE THIS WINDOW...";
+
+  let curPct=0;
+  const smoothTo=(targetPct,msg,duration=1500)=>{
+    return new Promise(resolve=>{
+      const startPct=curPct;
+      const diff=targetPct-startPct;
+      const startTime=performance.now();
+      const tick=now=>{
+        const elapsed=now-startTime;
+        const t=Math.min(1,elapsed/duration);
+        const ease=t<0.5?16*Math.pow(t,5):1-Math.pow(-2*t+2,5)/2;
+        const raw=startPct+(diff*ease);
+        const val=Math.round(raw);
+        $("wipeFill").style.width=raw.toFixed(3)+"%";
+        $("wipeStepTxt").textContent=`[${val}%] ${msg}`;
+        if(t<1){
+          requestAnimationFrame(tick);
+        }else{
+          curPct=targetPct;
+          $("wipeFill").style.width=targetPct+"%";
+          $("wipeStepTxt").textContent=`[${targetPct}%] ${msg}`;
+          resolve();
+        }
+      };
+      requestAnimationFrame(tick);
+    });
+  };
+
+  await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+
+  await smoothTo(15,"SEVERING ACTIVE WEBSOCKET CONNECTIONS...",1350);
+  try{disconnectAllConns()}catch(_){}
+
+  await smoothTo(40,"PURGING IN-MEMORY BUFFERS & OUTBOX QUEUES...",1550);
+  roomsData={};
+  outboxQueue.clear();
+  seen.clear();
+  pendingChunks.clear();
+
+  await smoothTo(65,"CLEARING LOCALSTORAGE & COOKIES...",1550);
+  try{localStorage.clear()}catch(_){}
+  try{sessionStorage.clear()}catch(_){}
+  try{
+    document.cookie.split(";").forEach(c=>{
+      const eq=c.indexOf("=");
+      const name=eq>-1?c.slice(0,eq).trim():c.trim();
+      if(name)document.cookie=`${name}=;path=/;max-age=0`;
+    });
+  }catch(_){}
+
+  await smoothTo(88,"DESTROYING INDEXEDDB CRYPTOGRAPHIC VAULT...",1700);
+  try{
+    await new Promise(res=>{
+      tabState="LOCKED";
+      if(activeDB){try{activeDB.close()}catch(_){}activeDB=null;}
+      const req=indexedDB.deleteDatabase("TEXT_CHAT_E2EE_DB");
+      req.onsuccess=()=>res();
+      req.onerror=()=>res();
+      req.onblocked=()=>res();
+      setTimeout(res,1200);
+    });
+  }catch(_){}
+
+  await smoothTo(100,"SYSTEM WIPE COMPLETE // ALL LOCAL DATA ERASED",1400);
+  $("wipeFill").classList.add("done");
+  isWiping=false;
+  wipeDone=true;
+  beep("sys");
+
+  $("wipeDlgBox").className="dlg";
+  $("wipeTitle").textContent="FACTORY RESET COMPLETE";
+  $("wipeDesc").textContent="ALL LOCAL DATA AND CRYPTOGRAPHIC KEYS HAVE BEEN PURGED. CLICK BELOW TO INITIALIZE AND RELOAD THE SYSTEM.";
+  $("wipeCancelBtn").style.display="none";
+  $("wipeConfirmBtn").className="btn b-lk";
+  $("wipeConfirmBtn").style.width="100%";
+  $("wipeConfirmBtn").textContent="[ INITIALIZE & RELOAD SYSTEM ]";
+  $("wipeConfirmBtn").onclick=()=>location.reload();
+  $("wipeActions").style.display="flex";
+}
+
+(async()=>{
+  setTheme(theme);
+  setStyle(uiStyle);
+  updPushBtn();
+  await initCryptoIdentity();
+  initSingleTabGuard();
+})();
 </script>
 </body>
 </html>
