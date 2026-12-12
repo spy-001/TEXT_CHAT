@@ -2085,12 +2085,12 @@ audio.e2ee-aud{
         <button class="btn b-lk" id="styleOpenBtn" onclick="openStyleModal()">STYLE: SCI-FI</button>
       </div>
 
-      <div class="set-item">
+      <div class="set-item" id="pwaInstallRow" style="display:none;border-color:var(--pri);background:var(--m-s);box-shadow:inset 0 0 18px var(--glow)">
         <div class="set-info">
-          <div class="set-title">INTERFACE THEME</div>
-          <div class="set-desc">SELECT VISUAL COLOR SCHEME (DARK / LIGHT / SYSTEM)</div>
+          <div class="set-title" style="color:var(--pri)">INSTALL APPLICATION <span class="rec-pill">RECOMMEND</span></div>
+          <div class="set-desc">INSTALL TEXT_CHAT AS STANDALONE APP ON THIS DEVICE</div>
         </div>
-        <button class="btn b-lk" id="themeOpenBtn" onclick="openThemeModal()">THEME: SYSTEM</button>
+        <button class="btn b-tx" style="height:34px" onclick="triggerPwaInstall()">[ INSTALL ]</button>
       </div>
 
       <div class="set-item">
@@ -4647,6 +4647,9 @@ tx=async function(){
       await recordChatMsg(rid,roomsData[rid].alias,txt,nowTs,true,null,mid,rep,null,"queued");
       st("QUEUED // RETRYING ON RECONNECT","var(--wrn)");
     }
+  }catch(err){
+    st(`ERR // TX: ${err&&err.message?err.message:"UNKNOWN_ERROR"}`,"var(--err)");
+    console.error("TX_ERR:",err);
   }finally{
     isSending=false;
   }
