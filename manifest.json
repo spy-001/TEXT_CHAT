@@ -1,13 +1,16 @@
 {
-  "name": "TEXT_CHAT // E2EE Messenger",
+  "name": "TEXT_CHAT // E2EE Terminal",
   "short_name": "TEXT_CHAT",
-  "description": "End-to-End Encrypted Messenger",
+  "description": "End-to-End Encrypted Terminal Messenger",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#020806",
   "theme_color": "#06140f",
+  "launch_handler": {
+    "client_mode": ["focus-existing", "auto"]
+  },
   "icons": [
     {
       "src": "./icons/icon-192.png",
